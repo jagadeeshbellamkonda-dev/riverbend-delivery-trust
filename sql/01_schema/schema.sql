@@ -3,6 +3,14 @@
 -- and leaves existing data untouched.
 -- This mimics a legacy system: not every relationship or rule is enforced.
 
+-- GRAIN (what one row represents)
+-- customers:             one row per customer (intended; verify no duplicate people in Task 3)
+-- shipments:             one row per shipment
+-- shipment_events:       one row per tracking event (scan) of a shipment; many per shipment
+-- delivery_exceptions:   one row per exception reported on a shipment; 0 or more per shipment
+-- compensation_payments: one row per payment, linked to an exception and a shipment
+-- carrier_export:        one row per shipment per nightly export run (shipment_id + loaded_at)
+
 CREATE DATABASE IF NOT EXISTS riverbend
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;
