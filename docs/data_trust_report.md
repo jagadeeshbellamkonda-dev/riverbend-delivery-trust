@@ -8,10 +8,16 @@
 | # | Finding | Table | Rows affected | Query | Business impact |
 | --- | --- | --- | --- | --- | --- |
 | F1 | Latest carrier export is from 25 Nov 02:15, about 6 days old; shipments created after it are missing from the export (last run 19,350 rows vs 20,000 shipments) | carrier_export | Whole export | 01_profile.sql §2 | Any answer using carrier data is 6 days out of date |
+All 650 shipments missing from the latest export and all 266 status mismatches were created or changed after the last run, so they're stale, not conflicts. The feed has stopped; it isn't dropping shipments.
 | F2 | Customers with no email | customers | 52 | 01_profile.sql §3 | AI assistant cannot reply to these customers |
 | F3 | Region values inconsistent: 46 exact values (29 after trim and lower case) against about 12 real regions. Trailing spaces, case (LONDON, wales), abbreviations (N East, NI, Yorks), alternative names (Greater London, The Midlands). Case variants were hidden by the case-insensitive collation | shipments, customers | Hundreds of rows | 01_profile.sql §4 | Regional reports and AI answers by region are wrong |
 | F4 | Delivered date earlier than created date | shipments | 31 | 01_profile.sql §6a | Impossible dates; delivery-time metrics wrong |
 | F5 | Status DELIVERED but no delivered date. Cross-check: 1,899 null delivered dates − 1,835 legitimately undelivered (FAILED 812 + RETURNED 763 + IN_TRANSIT 211 + CREATED 49) = 64 | shipments | 64 | 01_profile.sql §1a, §6b | On-time and late-delivery rates cannot be calculated for these |
+| F6 | Duplicate customers: 37 emails appear twice (74 rows, 37 extra). 2,037 − 37 = 2,000 expected customers. 15 also match on name and postcode; 22 differ (moved or typo?) | customers | 37 extra | keys_orphans_fanout.sql A2–A4 | Same person counted twice; replies and history split |
+| F7 | Shipments whose customer does not exist | shipments | 23 | keys_orphans_fanout.sql B1 | Cannot contact these customers |
+| F8 | Tracking events whose shipment does not exist; an inner join silently drops them (104,290 → 104,232) | shipment_events | 58 | keys_orphans_fanout.sql B2, D2 | Event counts differ depending on the query |
+| F9 | Compensation paid twice by an import retry: same exception, amount and time, 2 different batches | compensation_payments | 26 payments, £1,165.37 overpaid | keys_orphans_fanout.sql C1–C3 | Money lost; compensation totals overstated |
+| F10 | Delivery date conflicts: 143 delivered shipments where Riverbend's and the carrier's dates differ by 1–3 days in both directions; statuses agree; not a timezone offset. Third-source check: the DELIVERED tracking scan agrees with Riverbend in all 143 | shipments vs carrier_export | 143 | reconciliation.sql §3, §6 | Delivery-time and late-delivery metrics differ by source. **Recommendation:** treat Riverbend's scan-backed date as the source of truth; raise with the carrier. **Decision needed from Riverbend** |
 
 ## Checked and clean
 
@@ -20,6 +26,9 @@
 - No tracking events on or after the cut-off (§6e)
 - No nulls in shipments' customer_id, region, parcel_value or status
 - promised_date up to 3 Dec is legitimate (promises run into the future)
+- carrier_export grain holds: no repeated shipment per export run (A1)
+- No orphan exceptions, payments or export rows; payment and exception shipment IDs agree (B3–B6)
+- carrier_export delivery dates are stable across runs (reconciliation.sql §5)
 
 ## Open questions (for Tasks 3–4)
 
@@ -27,3 +36,23 @@
 - Orphans: do all shipments, events, exceptions and payments link to a real parent?
 - Can one exception have more than one payment? Is any payment repeated?
 - Do delivery dates in carrier_export agree with shipments?
+
+## Lessons
+
+- Fan-out: joining shipments to events inflated total value 5.2× (£1.23m → £6.41m). Fix: aggregate events to shipment grain first (D3)
+- NULL trap: a CASE with ELSE 'conflict' labelled 33 NULL-date shipments as conflicts; handling NULL explicitly showed all were stale
+- ROW_NUMBER, not DENSE_RANK, to pick exactly one latest row
+- Use a third source (delivery scans) to settle a two-system disagreement
+
+## Business answers (Task 5)
+
+**Scope:** shipments created June–November 2026; data as at 1 December 2026. Regions standardised with the region_map table (46 raw values → 11 regions); duplicate payments (F9) removed. Late-delivery figures use 18,070 delivered shipments: 18,165 minus 64 with no delivered date (F5) and 31 with impossible dates (F4). Checks: regional and monthly totals both reconcile to 18,070; compensation by region reconciles to £49,269.70.
+
+**Definition:** late = delivered after the promised date (same-day counts as on time; Riverbend to confirm).
+
+1. **Late deliveries:** about 1 in 6 delivered parcels is late (15–17% in most regions). **Northern Ireland is the exception at 23.4%** (82 of 350). The monthly rate rose slightly from 15.9% (June) to 17.9% (November): worth watching, not yet a trend.
+2. **Most common problem:** address issues affect 9.3% of shipments but cost only 0.8% of compensation (£370).
+3. **Most costly problems:** damaged parcels cost £32,922 (66.8% of compensation) and lost parcels £14,531 (29.5%, highest average payout at £60.55). Together, **96% of £49,270**.
+4. **Where:** London pays the most damage compensation in total, but only because it is the largest region. **Per shipment, the North East has the highest damage cost** (£231 per 100 shipments, about 35% above typical); Northern Ireland the lowest.
+
+**Recommendation:** focus first on damage handling in the North East and on delivery times in Northern Ireland. For the AI assistant, prompt customers to confirm their address (the most frequent issue) and route damaged and lost cases to human review (the costliest).
