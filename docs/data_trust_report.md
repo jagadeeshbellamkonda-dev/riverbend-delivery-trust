@@ -54,5 +54,13 @@ All 650 shipments missing from the latest export and all 266 status mismatches w
 2. **Most common problem:** address issues affect 9.3% of shipments but cost only 0.8% of compensation (£370).
 3. **Most costly problems:** damaged parcels cost £32,922 (66.8% of compensation) and lost parcels £14,531 (29.5%, highest average payout at £60.55). Together, **96% of £49,270**.
 4. **Where:** London pays the most damage compensation in total, but only because it is the largest region. **Per shipment, the North East has the highest damage cost** (£231 per 100 shipments, about 35% above typical); Northern Ireland the lowest.
+### Operational patterns (Task 6)
+
+5. **Where delays happen:** parcels wait longest before going out for delivery (12.5 hours on average after the previous scan), so depot dwell time is the main delay point.
+6. **Parcels that went quiet:** 153 shipments had a gap of more than 72 hours between scans; candidates for proactive customer messages from the AI assistant.
+7. **Late rate over time:** the 7-day moving average ranges about 14–20% across June–November, with similar peaks in June, September and November. The slight monthly rise is within normal variation.
+8. **Compensation is rising:** monthly compensation grew from £7.2k (July) to £9.9k (November), about +37%, while shipment volumes stayed flat. Running total reconciles to £49,269.70. (June is partial; payments start 7 June.)
+
+**Fixable data:** all 64 DELIVERED shipments without a delivered date (F5) have a DELIVERED scan, so their dates can be recovered from shipment_events.
 
 **Recommendation:** focus first on damage handling in the North East and on delivery times in Northern Ireland. For the AI assistant, prompt customers to confirm their address (the most frequent issue) and route damaged and lost cases to human review (the costliest).
