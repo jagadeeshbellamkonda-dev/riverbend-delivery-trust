@@ -60,6 +60,7 @@ All 650 shipments missing from the latest export and all 266 status mismatches w
 6. **Parcels that went quiet:** 153 shipments had a gap of more than 72 hours between scans; candidates for proactive customer messages from the AI assistant.
 7. **Late rate over time:** the 7-day moving average ranges about 14–20% across June–November, with similar peaks in June, September and November. The slight monthly rise is within normal variation.
 8. **Compensation is rising:** monthly compensation grew from £7.2k (July) to £9.9k (November), about +37%, while shipment volumes stayed flat. Running total reconciles to £49,269.70. (June is partial; payments start 7 June.)
+9. **Bad weeks, not bad months:** the longest runs of consecutive days missing the on-time target (above 15% late) are 5–7 days per region. Northern Ireland and South East both missed every day of 14–20 September, and North East from 20 September, matching the network-wide 7-day peak (19.4% on 20 September): **likely a network-wide event that week; worth asking operations what happened.** Caveat: low-volume regions (Northern Ireland, Wales: 2–4 deliveries a day) produce noisy daily rates, so their streaks are less reliable.
 
 **Fixable data:** all 64 DELIVERED shipments without a delivered date (F5) have a DELIVERED scan, so their dates can be recovered from shipment_events.
 
