@@ -84,3 +84,12 @@ People, dashboards and the AI assistant should read these views, not the raw tab
 - LEFT JOINs keep the 23 orphan shipments visible and flagged rather than silently dropped.
 - data_quality_flag shows the first problem found; separate yes/no flag columns would show every problem (possible improvement).
 - Lesson: an alias with the same name as a column (`region`) made MySQL group by the raw column. Caught by a warning; fixed by grouping on the expression; protected by a grain check.
+
+
+## Safe change and indexing (Task 9)
+
+**Stalled-parcel review:** the requested 14-day "no scan" rule found 0 shipments; the longest-quiet open shipment was 3.4 days. With a 3-day threshold, 2 IN_TRANSIT shipments (19460, 19480) qualified. Marking them `LOST_REVIEW` in shipments.status was blocked by the status check constraint. Rather than weaken it, they were added to a new `shipment_review_queue` table: no change to core data, with an audit trail of who flagged what and why. Routine followed: preview → backup → transaction → verify → commit.
+
+**Index:** `idx_events_type_time (event_type, event_time)` on shipment_events. EXPLAIN: full scan of 104,529 rows → range scan of 3,697 rows; actual 45.8 ms → 12.3 ms (about 3.7× faster, 28× fewer rows). Shown not to help when the date is wrapped in a function (43,754 rows) or when filtering on event_time alone (leftmost prefix rule). Trade-off: slower inserts and more storage; would agree with the customer's DBA.
+
+**Lessons:** a rule that matches 0 rows is a finding; check it against the data before changing anything. A constraint error is a design question, not an obstacle. Create the backup before the transaction (CREATE TABLE commits implicitly in MySQL). In Workbench, ROW_COUNT() resets between separately run statements; trust the Output panel's "rows affected".
