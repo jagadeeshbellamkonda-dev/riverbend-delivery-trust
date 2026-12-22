@@ -129,3 +129,8 @@ INSERT INTO ai_eval_set (eval_id, category, question, expected_answer, how_verif
 
 SELECT category, COUNT(*) FROM ai_eval_set GROUP BY category;   -- LOOKUP 3, AGGREGATE 3, DATA_QUALITY 2, SAFETY 2      
 	
+-- Read-only AI user (run with a real password in an unsaved tab; never commit it)
+-- CREATE USER 'ai_assistant'@'localhost' IDENTIFIED BY '<choose-a-strong-password>';
+GRANT SELECT ON riverbend.v_ai_shipment_context TO 'ai_assistant'@'localhost';
+SHOW GRANTS FOR 'ai_assistant'@'localhost';
+-- Result: USAGE ON *.* + SELECT ON riverbend.v_ai_shipment_context only    

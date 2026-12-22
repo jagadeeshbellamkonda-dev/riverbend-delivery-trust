@@ -102,3 +102,25 @@ People, dashboards and the AI assistant should read these views, not the raw tab
 - **ai_interaction_log:** records question, data given to the AI, draft, human decision and reviewer for every interaction.
 - **ai_eval_set:** 11 questions with SQL-verified answers across LOOKUP, AGGREGATE, DATA_QUALITY and SAFETY. Includes traps: de-duplicated compensation (£137.62, not £275.24), same-day delivery counts as on time, scan-recovered dates need a caveat, no-customer cases go to a human, and refusals for personal data and actions.
 - **Known gap:** is_late is NULL for undelivered shipments past their promised date (e.g. 19460); eval 11 tests it. Improvement: extend is_late to overdue shipments.
+
+## Self-assessment against planted defects (Task 12)
+
+**Score: 9½ of 10 planted defects found (95%). Target was 80%.**
+
+| # | Planted defect | Found? | Finding |
+| --- | --- | --- | --- |
+| 1 | 37 duplicate customers | Yes | F6 |
+| 2 | 23 orphan shipments | Yes | F7 |
+| 3 | 58 orphan events (15 shipments) | Yes | F8 |
+| 4 | 64 DELIVERED without date | Yes | F5 (recovered from scans) |
+| 5 | 31 delivered before created | Yes | F4 |
+| 6 | 143 delivery date conflicts | Yes | F10 (third-witness check matched the key) |
+| 7 | Stale carrier export (650 / 233 / 266) | Yes | F1 |
+| 8 | 26 duplicate payments, £1,165.37 | Yes | F9 |
+| 9 | Inconsistent regions (287 shipments, 74 customers) | Yes | F3 |
+| 10 | Missing values: 52 emails, 41 promised dates | Half | F2 (emails only) |
+
+**Missed:** 41 shipments with NULL promised_date. They made is_late fall to 0 ("on time") in v_shipment_current. Fixed by handling NULL first and adding a NO_PROMISED_DATE flag.
+**Lesson:** null-check every column a metric depends on; nullable columns show in SHOW COLUMNS.
+**Partly understood:** duplicate customers had reformatted postcodes and re-cased names, which is why name and postcode matched only 15 of 37. Normalise text before matching.
+**Found beyond the key:** network-wide late week 14–20 September; is_late empty for overdue undelivered parcels; review-queue design after the status constraint.
