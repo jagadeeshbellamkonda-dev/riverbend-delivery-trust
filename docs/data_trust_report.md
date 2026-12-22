@@ -54,7 +54,9 @@ All 650 shipments missing from the latest export and all 266 status mismatches w
 2. **Most common problem:** address issues affect 9.3% of shipments but cost only 0.8% of compensation (£370).
 3. **Most costly problems:** damaged parcels cost £32,922 (66.8% of compensation) and lost parcels £14,531 (29.5%, highest average payout at £60.55). Together, **96% of £49,270**.
 4. **Where:** London pays the most damage compensation in total, but only because it is the largest region. **Per shipment, the North East has the highest damage cost** (£231 per 100 shipments, about 35% above typical); Northern Ireland the lowest.
-### Operational patterns (Task 6)
+
+
+### Operational patterns (Tasks 6–7)
 
 5. **Where delays happen:** parcels wait longest before going out for delivery (12.5 hours on average after the previous scan), so depot dwell time is the main delay point.
 6. **Parcels that went quiet:** 153 shipments had a gap of more than 72 hours between scans; candidates for proactive customer messages from the AI assistant.
@@ -65,3 +67,20 @@ All 650 shipments missing from the latest export and all 266 status mismatches w
 **Fixable data:** all 64 DELIVERED shipments without a delivered date (F5) have a DELIVERED scan, so their dates can be recovered from shipment_events.
 
 **Recommendation:** focus first on damage handling in the North East and on delivery times in Northern Ireland. For the AI assistant, prompt customers to confirm their address (the most frequent issue) and route damaged and lost cases to human review (the costliest).
+
+
+## Trusted views (Task 8)
+
+People, dashboards and the AI assistant should read these views, not the raw tables.
+
+| View | Grain | What it fixes | Checks |
+| --- | --- | --- | --- |
+| v_payments_clean | One row per real payment | Removes 26 import-retry duplicates (F9) | 1,377 rows, £49,269.70 |
+| v_shipment_current | One row per shipment | Standard regions (F3); delivered date recovered from scans (F5); compensation without duplicates; quality flag per row; no personal data | 20,000 rows = 20,000 IDs; £49,269.70; flags 23 NO_CUSTOMER (F7), 31 DELIVERED_BEFORE_CREATED (F4), 64 DATE_FROM_SCAN (F5) |
+| v_exception_summary | One row per region, month and exception type | Region and payment fixes applied; ready for a dashboard | 4,820 exceptions, £49,269.70; no repeated grain rows |
+
+**Design notes**
+- Child tables are aggregated to the parent's grain before joining, so there's no fan-out.
+- LEFT JOINs keep the 23 orphan shipments visible and flagged rather than silently dropped.
+- data_quality_flag shows the first problem found; separate yes/no flag columns would show every problem (possible improvement).
+- Lesson: an alias with the same name as a column (`region`) made MySQL group by the raw column. Caught by a warning; fixed by grouping on the expression; protected by a grain check.
