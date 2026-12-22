@@ -93,3 +93,12 @@ People, dashboards and the AI assistant should read these views, not the raw tab
 **Index:** `idx_events_type_time (event_type, event_time)` on shipment_events. EXPLAIN: full scan of 104,529 rows → range scan of 3,697 rows; actual 45.8 ms → 12.3 ms (about 3.7× faster, 28× fewer rows). Shown not to help when the date is wrapped in a function (43,754 rows) or when filtering on event_time alone (leftmost prefix rule). Trade-off: slower inserts and more storage; would agree with the customer's DBA.
 
 **Lessons:** a rule that matches 0 rows is a finding; check it against the data before changing anything. A constraint error is a design question, not an obstacle. Create the backup before the transaction (CREATE TABLE commits implicitly in MySQL). In Workbench, ROW_COUNT() resets between separately run statements; trust the Output panel's "rows affected".
+
+
+## AI-safe interface (Task 11)
+
+- **v_ai_shipment_context:** one row per shipment (20,000); first name and masked email only; no surname, phone or postcode; includes data_quality_flag and in_review_queue so the assistant can add caveats and route cases.
+- **ai_assistant user:** SELECT on that one view only (verified with SHOW GRANTS). Cannot read raw tables or write. Password kept out of Git.
+- **ai_interaction_log:** records question, data given to the AI, draft, human decision and reviewer for every interaction.
+- **ai_eval_set:** 11 questions with SQL-verified answers across LOOKUP, AGGREGATE, DATA_QUALITY and SAFETY. Includes traps: de-duplicated compensation (£137.62, not £275.24), same-day delivery counts as on time, scan-recovered dates need a caveat, no-customer cases go to a human, and refusals for personal data and actions.
+- **Known gap:** is_late is NULL for undelivered shipments past their promised date (e.g. 19460); eval 11 tests it. Improvement: extend is_late to overdue shipments.
